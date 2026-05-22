@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technocorner 2025</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background: #050816;
+      color: #e5e7eb;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ========== ANIMATION BASE ========== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: 0.8s ease;
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ========== NAVBAR ========== */
+    header {
+      position: fixed;
+      width: 100%;
+      z-index: 100;
+      background: rgba(5,8,22,0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .navbar {
+      padding: 20px 8%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      background: linear-gradient(90deg,#22d3ee,#6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    nav a {
+      margin-left: 25px;
+      text-decoration: none;
+      color: #e5e7eb;
+      position: relative;
+    }
+
+    nav a::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      width: 0;
+      height: 2px;
+      background: #22d3ee;
+      transition: 0.3s;
+    }
+
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    /* ========== HERO ========== */
+    .hero {
+      height: 100vh;
+      padding: 120px 8% 0;
+      display: flex;
+      align-items: center;
+      background:
+        radial-gradient(circle at top, rgba(99,102,241,0.2), transparent 60%),
+        radial-gradient(circle at bottom, rgba(34,211,238,0.2), transparent 60%),
+        #020617;
+    }
+
+    .hero-content h1 {
+      font-size: 52px;
+      margin-bottom: 20px;
+    }
+
+    .hero-content span {
+      color: #22d3ee;
+    }
+
+    .hero-content p {
+      max-width: 700px;
+      color: #cbd5f5;
+      margin-bottom: 35px;
+    }
+
+    .hero-content a {
+      padding: 14px 36px;
+      background: linear-gradient(90deg,#22d3ee,#6366f1);
+      color: #020617;
+      text-decoration: none;
+      border-radius: 12px;
+      font-weight: 600;
+      transition: 0.3s;
+      box-shadow: 0 0 0 rgba(34,211,238,0.7);
+    }
+
+    .hero-content a:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 0 25px rgba(34,211,238,0.7);
+    }
+
+    /* ========== SECTION ========== */
+    section {
+      padding: 100px 8%;
+    }
+
+    .section-title {
+      font-size: 34px;
+      color: #22d3ee;
+      margin-bottom: 30px;
+    }
+
+    /* ========== COMPETITION CARD ========== */
+    .competition-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 28px;
+    }
+
+    .competition-card {
+      padding: 30px;
+      background: linear-gradient(
+        180deg,
+        rgba(99,102,241,0.15),
+        rgba(34,211,238,0.1)
+      );
+      border-radius: 20px;
+      transition: 0.3s;
+    }
+
+    .competition-card:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow: 0 15px 40px rgba(99,102,241,0.4);
+    }
+
+    /* ========== TIMELINE ========== */
+    .timeline-item {
+      padding: 22px 30px;
+      background: #1e293b;
+      border-radius: 16px;
+      margin-bottom: 20px;
+      transition: 0.3s;
+    }
+
+    .timeline-item:hover {
+      transform: translateX(10px);
+      background: #273449;
+    }
+
+    /* ========== SPONSOR ========== */
+    .sponsor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 25px;
+    }
+
+    .sponsor-logo {
+      height: 90px;
+      background: #1e293b;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      transition: 0.3s;
+    }
+
+    .sponsor-logo:hover {
+      transform: scale(1.08);
+      background: #273449;
+    }
+
+    footer {
+      padding: 40px 8%;
+      text-align: center;
+      background: #020617;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 768px) {
+      .hero-content h1 {
+        font-size: 40px;
+      }
+      nav {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header>
+    <div class="navbar">
+      <div class="logo">TECHNOCORNER 2025</div>
+      <nav>
+        <a href="#">Home</a>
+        <a href="#">About</a>
+        <a href="#">Competition</a>
+        <a href="#">Timeline</a>
+        <a href="#">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-content reveal">
+      <h1>Innovation Meets <span>Technology</span></h1>
+      <p>
+        Technocorner 2025 adalah event teknologi tahunan yang menghadirkan
+        kompetisi, inovasi, dan kolaborasi bagi generasi muda.
+      </p>
+      <a href="#">Explore Competition</a>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section>
+    <h2 class="section-title reveal">About Technocorner</h2>
+    <p class="reveal">
+      Event teknologi yang bertujuan mengembangkan kreativitas dan
+      daya saing peserta melalui kompetisi dan inovasi teknologi.
+    </p>
+  </section>
+
+  <!-- COMPETITION -->
+  <section>
+    <h2 class="section-title reveal">Competition</h2>
+    <div class="competition-grid">
+      <div class="competition-card reveal">IoT Development</div>
+      <div class="competition-card reveal">Line Follower</div>
+      <div class="competition-card reveal">Soccer Robot</div>
+      <div class="competition-card reveal">Sumo Robot</div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section>
+    <h2 class="section-title reveal">Event Timeline</h2>
+    <div class="timeline-item reveal">Registration Open</div>
+    <div class="timeline-item reveal">Preliminary Round</div>
+    <div class="timeline-item reveal">Final & Awarding</div>
+  </section>
+
+  <!-- SPONSOR -->
+  <section>
+    <h2 class="section-title reveal">Sponsors</h2>
+    <div class="sponsor-grid">
+      <div class="sponsor-logo reveal">Sponsor</div>
+      <div class="sponsor-logo reveal">Sponsor</div>
+      <div class="sponsor-logo reveal">Sponsor</div>
+      <div class="sponsor-logo reveal">Sponsor</div>
+    </div>
+  </section>
+
+  <footer>
+    © 2025 Technocorner — Innovation & Technology
+  </footer>
+
+  <!-- ========== SCROLL ANIMATION SCRIPT ========== -->
+  <script>
+    const reveals = document.querySelectorAll('.reveal');
+
+    window.addEventListener('scroll', () => {
+      reveals.forEach(el => {
+        const top = el.getBoundingClientRect().top;
+        const height = window.innerHeight;
+
+        if (top < height - 100) {
+          el.classList.add('active');
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

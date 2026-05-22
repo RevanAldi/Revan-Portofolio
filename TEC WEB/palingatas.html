@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEC People Catalog</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(160deg, #001D56 0%, #153F92 50%, #008F8A 100%);
+            background-attachment: fixed;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(10px);
+        }
+
+        .card-gradient {
+            background: linear-gradient(to top, #001D56 0%, rgba(21, 63, 146, 0.8) 40%, transparent 100%);
+        }
+
+        /* Custom Checkbox Styling biar mirip Figma */
+        input[type="checkbox"] {
+            appearance: none;
+            background-color: #001D56;
+            margin: 0;
+            font: inherit;
+            color: currentColor;
+            width: 1.15em;
+            height: 1.15em;
+            border: 1px solid #008F8A;
+            border-radius: 0.25em;
+            display: grid;
+            place-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        input[type="checkbox"]::before {
+            content: "";
+            width: 0.65em;
+            height: 0.65em;
+            transform: scale(0);
+            transition: 120ms transform ease-in-out;
+            box-shadow: inset 1em 1em white;
+            background-color: white;
+            transform-origin: center;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+
+        input[type="checkbox"]:checked {
+            background-color: #008F8A;
+            border-color: #008F8A;
+        }
+
+        input[type="checkbox"]:checked::before {
+            transform: scale(1);
+        }
+
+        /* Statistics Dashboard Styles */
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 143, 138, 0.2);
+        }
+        .stat-bar {
+            height: 10px;
+            background: linear-gradient(90deg, #008F8A 0%, #00C4B4 100%);
+            border-radius: 5px;
+            transition: width 0.8s ease;
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <nav class="w-full px-8 py-5 flex justify-between items-center border-b border-white/10 relative z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white border border-white/20 p-1 flex items-center justify-center overflow-hidden">
+                <img src="https://drive.google.com/thumbnail?id=1Sqf3rWbt6yJY2sfI8KavPFhgPsVH4SGb&sz=w400" class="w-full h-full object-contain" alt="TEC Logo">
+            </div>
+        </div>
+
+        <div class="flex-1 max-w-xl mx-8">
+            <div class="relative">
+                <input type="text" id="searchInput" placeholder="Search nama atau jurusan..." class="w-full bg-white/10 border border-white/20 rounded-full py-2.5 px-5 text-sm text-white focus:outline-none focus:border-blue-400 transition placeholder-gray-300">
+                <svg class="absolute right-4 top-3 w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2 pl-4">
+                <input type="email" id="emailInput" placeholder="Masukkan Email TEC..." class="bg-white/10 border border-white/20 rounded-md py-1.5 px-3 text-xs text-white focus:outline-none w-48 hidden md:block">
+                <button onclick="handleAuth()" id="authBtn" class="bg-blue-600 hover:bg-blue-500 px-4 py-1.5 rounded-md text-xs font-bold transition flex items-center gap-2">
+                    Login
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 w-full max-w-[1400px] mx-auto px-8 py-10 relative z-10 flex flex-col md:flex-row gap-8">
+
+        <div id="catalogView" class="w-full flex flex-col md:flex-row gap-8 transition-opacity duration-300">
+            <aside class="w-full md:w-64 shrink-0 h-fit">
+
+                <div class="mb-6 p-4 glass-panel rounded-xl border border-yellow-400/50 bg-yellow-400/10">
+                    <label class="block text-xs font-bold mb-2 text-yellow-200">1. Upload Database (CSV)</label>
+                    <input type="file" id="csvFileInput" accept=".csv" class="block w-full text-xs text-gray-300 file:mr-4 file:py-1 file:px-3 file:rounded file:border-0 file:font-semibold file:bg-yellow-500 file:text-black hover:file:bg-yellow-400 cursor-pointer"/>
+                    <p id="dataStatus" class="text-[10px] mt-2 text-gray-400">*Belum ada data termuat.</p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-lg">Filters</h3>
+                        <button onclick="resetFilters()" class="text-xs text-gray-400 hover:text-white transition">Reset all</button>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-3 text-sm font-semibold">
+                            <span>Angkatan TEC</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-sm text-gray-200">
+                            <label class="flex items-center gap-2"><input type="checkbox" value="18" class="filter-chk filter-angkatan"> 18</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="22" class="filter-chk filter-angkatan"> 22</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="19" class="filter-chk filter-angkatan"> 19</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="23" class="filter-chk filter-angkatan"> 23</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="20" class="filter-chk filter-angkatan"> 20</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="24" class="filter-chk filter-angkatan"> 24</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="21" class="filter-chk filter-angkatan"> 21</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="25" class="filter-chk filter-angkatan"> 25</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-3 text-sm font-semibold">
+                            <span>Angkatan Jurusan</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-sm text-gray-200">
+                            <label class="flex items-center gap-2"><input type="checkbox" value="18" class="filter-chk filter-jurusan"> 18</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="22" class="filter-chk filter-jurusan"> 22</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="19" class="filter-chk filter-jurusan"> 19</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="23" class="filter-chk filter-jurusan"> 23</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="20" class="filter-chk filter-jurusan"> 20</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="24" class="filter-chk filter-jurusan"> 24</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="21" class="filter-chk filter-jurusan"> 21</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="25" class="filter-chk filter-jurusan"> 25</label>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-3 text-sm font-semibold">
+                            <span>Fakultas/ Sekolah</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 text-sm text-gray-200">
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FITB" class="filter-chk filter-fakultas"> FITB</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FTSL" class="filter-chk filter-fakultas"> FTSL</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FMIPA" class="filter-chk filter-fakultas"> FMIPA</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="SAPPK" class="filter-chk filter-fakultas"> SAPPK</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FSRD" class="filter-chk filter-fakultas"> FSRD</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="SBM" class="filter-chk filter-fakultas"> SBM</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FTI" class="filter-chk filter-fakultas"> FTI</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="SF" class="filter-chk filter-fakultas"> SF</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FTMD" class="filter-chk filter-fakultas"> FTMD</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="SITH" class="filter-chk filter-fakultas"> SITH</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="FTTM" class="filter-chk filter-fakultas"> FTTM</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="STEI" class="filter-chk filter-fakultas"> STEI</label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-3 text-sm font-semibold">
+                            <span>Social Media</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                        <div class="flex flex-col gap-3 text-sm text-gray-200">
+                            <label class="flex items-center gap-2"><input type="checkbox" value="ig" class="filter-chk filter-sosmed"> Instagram</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="line" class="filter-chk filter-sosmed"> LINE</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="in" class="filter-chk filter-sosmed"> LinkedIn</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" value="wa" class="filter-chk filter-sosmed"> WhatsApp</label>
+                        </div>
+                    </div>
+
+                </div>
+            </aside>
+
+            <div class="flex-1">
+                <div class="flex justify-between items-center mb-8">
+                    <h1 class="text-3xl font-bold">TEC People Catalog</h1>
+                    <p id="resultCount" class="text-sm font-semibold bg-white/10 px-4 py-1.5 rounded-full border border-white/20">0 Hasil</p>
+                </div>
+<div id="statsDashboard" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 opacity-0 invisible transition-all duration-700 ease-out"></div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-6" id="catalogGrid">
+                    <div class="col-span-4 text-center py-20 text-gray-300 border border-dashed border-white/20 rounded-2xl">
+                        Silakan Upload file CSV Database TEC terlebih dahulu di menu sebelah kiri.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="detailsView" class="w-full flex flex-col md:flex-row gap-8 hidden transition-opacity duration-300">
+            <aside class="w-full md:w-64 shrink-0 h-fit">
+                <h3 class="font-bold text-lg mb-4">Other People</h3>
+                <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3" id="otherPeopleList">
+                    </div>
+                <button onclick="backToCatalog()" class="mt-6 w-full py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-lg text-sm font-semibold transition">
+                    ← Back to Catalog
+                </button>
+            </aside>
+
+            <div class="flex-1">
+                <h1 class="text-3xl font-bold mb-8 text-center md:text-left">Career Details</h1>
+
+                <div class="glass-panel rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+                    <div class="flex flex-col md:flex-row gap-8 mb-8 relative z-10">
+                        <div class="w-48 h-60 shrink-0 bg-white/5 rounded-xl overflow-hidden shadow-lg border border-white/20">
+                            <img id="detImg" src="" class="w-full h-full object-cover" alt="Profile">
+                        </div>
+
+                        <div class="flex-1">
+                            <h2 id="detName" class="text-3xl font-bold">Nama Anggota</h2>
+                            <p class="text-blue-300 text-sm mt-1 mb-4"><span id="detAngkatan">XX</span></p>
+
+                            <div class="text-sm text-gray-200 leading-relaxed mb-6 bg-white/5 p-4 rounded-lg border border-white/10" id="detDesc">
+                                </div>
+
+                            <p class="text-xs text-gray-300 mb-2 uppercase tracking-wider font-bold">Minat Industri Karir:</p>
+                            <div class="flex flex-wrap gap-2 mb-6" id="detSkills">
+                                </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-white/10 pt-6 space-y-6 relative z-10">
+                        <div>
+                            <p class="text-sm font-bold text-gray-200 mb-2">Links & Kontak:</p>
+                            <div class="flex flex-wrap gap-3" id="detLinks">
+                                </div>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-200 mb-1">Prestasi / Karya:</p>
+                            <p class="text-sm text-gray-300 bg-white/5 p-3 rounded-lg" id="detPrestasi">-</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-gray-200 mb-1">Riwayat Karir / Pengalaman Organisasi:</p>
+                            <p class="text-sm text-gray-300 bg-white/5 p-3 rounded-lg" id="detOrganisasi">-</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="w-full border-t border-white/10 pt-12 pb-6 px-8 mt-auto relative z-10 bg-cover bg-center bg-no-repeat" style="background-image: url('https://drive.google.com/thumbnail?id=1h313lmmkRxkzhx1ALo6fEirvdjqRsEjV&sz=w2000');">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start gap-8 mb-8 relative z-10">
+            <div>
+                <h2 class="text-4xl font-bold tracking-wider mb-1">TEC ITB</h2>
+                <p class="text-sm font-semibold italic opacity-90">Techno Entrepreneurship Club</p>
+            </div>
+            <div class="max-w-md space-y-3">
+                <p class="font-bold text-sm mb-4">"A vision without execution is just a dream." - Fathir Arbi F. (Presiden TEC 25/26)</p>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto border-t border-white/10 pt-6 text-xs text-gray-300 relative z-10">
+            © 2026 TEC ITB • All Rights Reserved
+        </div>
+    </footer>
+
+    <script>
+        let dataMassa = [];
+        let filteredData = [];
+        let currentUser = null;
+        let isLoggedIn = false;
+
+        function parseDriveImage(url) {
+            if (!url || url === '-') return '';
+            let match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (!match) match = url.match(/id=([a-zA-Z0-9_-]+)/);
+            if (match && match[1]) {
+                return `https://drive.google.com/thumbnail?id=${match[1]}&sz=w600`;
+            }
+            return url;
+        }
+
+        function formatWA(no) {
+            if(!no || no === '-') return null;
+            let f = String(no).replace(/[-+ ]/g,'');
+            if(f.startsWith('08')) f = '62' + f.substring(1);
+            return "https://wa.me/" + f;
+        }
+
+        document.getElementById("csvFileInput").addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            Papa.parse(file, {
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    dataMassa = results.data.map(row => {
+                        let cleanRow = {};
+                        for (let key in row) cleanRow[key.trim()] = row[key];
+                        return cleanRow;
+                    });
+
+                    document.getElementById('dataStatus').innerText = `✅ Berhasil memuat ${dataMassa.length} data TEC.`;
+                    document.getElementById('dataStatus').classList.replace('text-gray-400', 'text-green-400');
+                    applyFilters(); // Panggil Filter Logic saat pertama load
+                    const stats = generateStatistics();
+                    renderStatistics(stats);
+                }
+            });
+        });
+
+        // Event Listener untuk semua filter (Checkbox & Search Bar)
+        document.getElementById("searchInput").addEventListener("keyup", applyFilters);
+        document.querySelectorAll('.filter-chk').forEach(chk => {
+            chk.addEventListener('change', applyFilters);
+        });
+
+        // Fungsi Reset Filter
+        function resetFilters() {
+            document.getElementById("searchInput").value = "";
+            document.querySelectorAll('.filter-chk').forEach(chk => chk.checked = false);
+            applyFilters();
+        }
+
+        // --- OTAK LOGIKA FILTER ---
+        function applyFilters() {
+            if(dataMassa.length === 0) return;
+
+            // 1. Ambil kata kunci pencarian
+            const keyword = document.getElementById("searchInput").value.toLowerCase();
+
+            // 2. Ambil nilai yang dicentang dari masing-masing kategori
+            const selAngkatan = Array.from(document.querySelectorAll('.filter-angkatan:checked')).map(cb => cb.value);
+            const selJurusan = Array.from(document.querySelectorAll('.filter-jurusan:checked')).map(cb => cb.value);
+            const selFakultas = Array.from(document.querySelectorAll('.filter-fakultas:checked')).map(cb => cb.value);
+            const selSosmed = Array.from(document.querySelectorAll('.filter-sosmed:checked')).map(cb => cb.value);
+
+            // 3. Proses Penyaringan Data
+            filteredData = dataMassa.filter(row => {
+                // Filter Search
+                const matchSearch = String(row['Nama Lengkap'] || '').toLowerCase().includes(keyword) ||
+                                    String(row['Jurusan'] || '').toLowerCase().includes(keyword);
+
+                // Filter Angkatan TEC
+                const rowAngkatan = String(row['Angkatan'] || '').slice(-2); // Ngambil 2 digit terakhir misal 2021 -> 21
+                const matchAngkatan = selAngkatan.length === 0 || selAngkatan.includes(rowAngkatan);
+
+                // Filter Angkatan Jurusan (Logika bedah NIM)
+                let rowAngkatanJurusan = "-";
+                let nim = String(row['NIM Jurusan'] || "").trim();
+                if (nim.length >= 8) {
+                    rowAngkatanJurusan = nim.substring(3, 5); // misal 13521001 -> ambil 21
+                } else if (nim.length === 2) {
+                    rowAngkatanJurusan = nim;
+                }
+                const matchJurusan = selJurusan.length === 0 || selJurusan.includes(rowAngkatanJurusan);
+
+                // Filter Fakultas
+                const matchFakultas = selFakultas.length === 0 || selFakultas.includes(String(row['Fakultas'] || '').trim());
+
+                // Filter Social Media (Harus punya SEMUA sosmed yang dicentang)
+                let matchSosmed = true;
+                if (selSosmed.length > 0) {
+                    matchSosmed = selSosmed.every(s => {
+                        if (s === 'ig') return row['Instagram (Link Profile)'] && row['Instagram (Link Profile)'] !== '-';
+                        if (s === 'line') return row['ID Line'] && row['ID Line'] !== '-';
+                        if (s === 'in') return row['LinkedIn (Link Profile)'] && row['LinkedIn (Link Profile)'] !== '-';
+                        if (s === 'wa') return row['Nomor Telepon'] && row['Nomor Telepon'] !== '-';
+                        return true;
+                    });
+                }
+
+                // Harus lolos semua kriteria
+                return matchSearch && matchAngkatan && matchJurusan && matchFakultas && matchSosmed;
+            });
+
+            // Update text jumlah hasil
+            document.getElementById('resultCount').innerText = `${filteredData.length} Hasil`;
+
+            // Render ulang katalog
+            renderCatalog(filteredData);
+        }
+
+        function renderCatalog(dataToRender) {
+            const container = document.getElementById('catalogGrid');
+            if (dataToRender.length === 0) {
+                container.innerHTML = `<div class="col-span-4 text-center py-20 text-gray-300 bg-white/5 border border-dashed border-white/20 rounded-2xl">Yah, tidak ada data yang cocok dengan filtermu :(</div>`;
+                return;
+            }
+
+            let html = '';
+            const limitData = dataToRender.slice(0, 50);
+
+            limitData.forEach((user, index) => {
+                const realIndex = dataMassa.indexOf(user);
+                const fotoUrl = parseDriveImage(user['Foto Formal']);
+                const namaLengkap = user['Nama Lengkap'] || 'TEC';
+
+                html += `
+                <div onclick="handleCardClick(${realIndex})" class="relative rounded-2xl overflow-hidden aspect-[3/4] cursor-pointer group shadow-lg border border-white/10 hover:border-blue-300 transition duration-300 bg-white/5">
+                    <img src="${fotoUrl}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(namaLengkap)}&background=153F92&color=fff&size=400&font-size=0.4'" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" alt="Foto">
+                    <div class="absolute inset-0 card-gradient"></div>
+
+                    <div class="absolute bottom-0 w-full p-4 flex flex-col items-center text-center">
+                        <p class="font-semibold text-white tracking-wide">${user['Nama Lengkap'] || '-'}</p>
+                        <span class="mt-2 px-4 py-1.5 bg-white/10 backdrop-blur-md rounded-full text-xs font-bold text-blue-100 border border-white/20">
+                         ${user['Angkatan'] || '-'}
+                        </span>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function renderOtherPeople() {
+            const container = document.getElementById('otherPeopleList');
+            let html = '';
+
+            // Coba ambil dari data yang sudah difilter biar relate
+            const sourceData = filteredData.length > 0 ? filteredData : dataMassa;
+
+            sourceData.slice(0, 5).forEach((user, index) => {
+                // Cari index asli dari dataMassa
+                const realIndex = dataMassa.indexOf(user);
+                const fotoUrl = parseDriveImage(user['Foto Formal']);
+                const namaLengkap = user['Nama Lengkap'] || 'TEC';
+
+                html += `
+                <div onclick="handleCardClick(${realIndex})" class="flex gap-3 items-center p-2 rounded-xl hover:bg-white/10 cursor-pointer transition">
+                    <img src="${fotoUrl}" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(namaLengkap)}&background=153F92&color=fff&size=100'" class="w-12 h-12 rounded-lg object-cover bg-white/5 shrink-0">
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-bold truncate">${user['Nama Lengkap'] || '-'}</p>
+                        <p class="text-[10px] text-gray-300">${user['Angkatan'] || '-'}</p>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function handleAuth() {
+            const emailInput = document.getElementById('emailInput');
+            const authBtn = document.getElementById('authBtn');
+            const emailValue = emailInput.value.trim();
+
+            if (!isLoggedIn) {
+                if(dataMassa.length === 0) {
+                    alert("Tolong upload file CSV terlebih dahulu sebelum mencoba login!");
+                    return;
+                }
+
+                if(!emailValue) {
+                    alert("Masukkan email Anda!");
+                    return;
+                }
+
+                const foundUser = dataMassa.find(row =>
+                    String(row['Email Address']).toLowerCase() === emailValue.toLowerCase()
+                );
+
+                if (foundUser) {
+                    isLoggedIn = true;
+                    currentUser = foundUser;
+                    emailInput.classList.add('hidden');
+                    authBtn.innerHTML = `Logout (${foundUser['Nama Panggilan'] || 'User'})`;
+                    authBtn.classList.replace('bg-blue-600', 'bg-red-600');
+                    authBtn.classList.replace('hover:bg-blue-500', 'hover:bg-red-500');
+                    alert(`Login Berhasil! Selamat datang, ${foundUser['Nama Lengkap']}. Anda sekarang memiliki akses ke Career Details.`);
+                } else {
+                    alert('Akses Ditolak: Email tidak terdaftar dalam database Massa TEC.');
+                }
+            } else {
+                isLoggedIn = false;
+                currentUser = null;
+                emailInput.value = '';
+                emailInput.classList.remove('hidden');
+                authBtn.innerHTML = `Login`;
+                authBtn.classList.replace('bg-red-600', 'bg-blue-600');
+                authBtn.classList.replace('hover:bg-red-500', 'hover:bg-blue-500');
+                backToCatalog();
+                alert('Anda telah Logout.');
+            }
+        }
+
+        function handleCardClick(index) {
+            if(!isLoggedIn) {
+                alert("🔒 AKSES DITOLAK\n\nSilakan masukkan Email terdaftar Anda di pojok kanan atas untuk melihat Career Details orang ini.");
+                document.getElementById('emailInput').focus();
+                return;
+            }
+
+            const user = dataMassa[index];
+
+            document.getElementById('detName').innerText = user['Nama Lengkap'] || '-';
+            document.getElementById('detAngkatan').innerText = user['Angkatan'] || '-';
+
+            const imgEl = document.getElementById('detImg');
+            imgEl.src = parseDriveImage(user['Foto Formal']);
+            imgEl.onerror = function() {
+                this.onerror = null;
+                this.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(user['Nama Lengkap'] || 'TEC')}&background=153F92&color=fff&size=400&font-size=0.4`;
+            };
+
+            document.getElementById('detDesc').innerHTML = `
+                <table class="w-full text-left">
+                    <tr><th class="w-32 py-1 text-gray-300">Nama Panggilan</th><td>: ${user['Nama Panggilan'] || '-'}</td></tr>
+                    <tr><th class="py-1 text-gray-300">Fakultas</th><td>: ${user['Fakultas'] || '-'}</td></tr>
+                    <tr><th class="py-1 text-gray-300">Jurusan</th><td>: ${user['Jurusan'] || '-'}</td></tr>
+                    <tr><th class="py-1 text-gray-300">Hobi</th><td>: ${user['Hobi'] || '-'}</td></tr>
+                </table>
+            `;
+
+            let industriHTML = '';
+            if(user['Industri Karir'] && user['Industri Karir'] !== '-') {
+                const industriArray = user['Industri Karir'].split(',');
+                industriArray.forEach(item => {
+                    if(item.trim()) {
+                        industriHTML += `<span class="px-4 py-1.5 glass-panel rounded-full text-xs font-bold text-blue-100 border border-blue-400/30">${item.trim()}</span>`;
+                    }
+                });
+            } else {
+                industriHTML = `<span class="text-sm text-gray-400">-</span>`;
+            }
+            document.getElementById('detSkills').innerHTML = industriHTML;
+
+            document.getElementById('detPrestasi').innerText = user['Prestasi/Karya'] || '-';
+            document.getElementById('detOrganisasi').innerText = user['Riwayat Karir/Pengalaman Organisasi'] || '-';
+
+            let linksHTML = '';
+            if(user['LinkedIn (Link Profile)'] && user['LinkedIn (Link Profile)'] !== '-') {
+                linksHTML += `<a href="${user['LinkedIn (Link Profile)']}" target="_blank" class="px-4 py-2 bg-blue-700 hover:bg-blue-600 rounded text-xs font-bold transition">LinkedIn</a>`;
+            }
+            if(user['Instagram (Link Profile)'] && user['Instagram (Link Profile)'] !== '-') {
+                linksHTML += `<a href="${user['Instagram (Link Profile)']}" target="_blank" class="px-4 py-2 bg-pink-600 hover:bg-pink-500 rounded text-xs font-bold transition">Instagram</a>`;
+            }
+            if(user['ID Line'] && user['ID Line'] !== '-') {
+                linksHTML += `<span class="px-4 py-2 bg-green-600 rounded text-xs font-bold">LINE: ${user['ID Line']}</span>`;
+            }
+            const waLink = formatWA(user['Nomor Telepon']);
+            if(waLink) {
+                linksHTML += `<a href="${waLink}" target="_blank" class="px-4 py-2 bg-green-500 hover:bg-green-400 rounded text-xs font-bold transition">WhatsApp</a>`;
+            }
+
+            document.getElementById('detLinks').innerHTML = linksHTML || '<span class="text-gray-400 text-sm">Tidak ada kontak tersedia.</span>';
+
+            renderOtherPeople();
+
+            document.getElementById('catalogView').classList.add('hidden');
+            document.getElementById('detailsView').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function backToCatalog() {
+            document.getElementById('detailsView').classList.add('hidden');
+            document.getElementById('catalogView').classList.remove('hidden');
+        }
+
+ // TEC Statistics Dashboard Functions
+function generateStatistics() {
+    const stats = {
+        angkatan: { data: {}, total: 0 },
+        industri: { data: {}, total: 0 },
+        fakultas: { data: {}, total: 0 },
+        jurusan: { data: {}, total: 0 }
+    };
+
+    dataMassa.forEach(row => {
+        let angkatan = String(row['Angkatan'] || '').trim();
+        if (angkatan && angkatan !== '-') {
+            stats.angkatan.data[angkatan] = (stats.angkatan.data[angkatan] || 0) + 1;
+            stats.angkatan.total++;
+        }
+
+        let fakultas = String(row['Fakultas'] || '').trim();
+        if (fakultas && fakultas !== '-') {
+            stats.fakultas.data[fakultas] = (stats.fakultas.data[fakultas] || 0) + 1;
+            stats.fakultas.total++;
+        }
+
+        let jurusan = String(row['Jurusan'] || '').trim();
+        if (jurusan && jurusan !== '-') {
+            stats.jurusan.data[jurusan] = (stats.jurusan.data[jurusan] || 0) + 1;
+            stats.jurusan.total++;
+        }
+
+        let industriStr = String(row['Industri Karir'] || '').trim();
+        if (industriStr && industriStr !== '-') {
+            let industriList = industriStr.split(',').map(i => i.trim()).filter(i => i);
+            industriList.forEach(ind => {
+                stats.industri.data[ind] = (stats.industri.data[ind] || 0) + 1;
+            });
+            stats.industri.total += industriList.length;
+        }
+    });
+
+    ['angkatan', 'industri', 'fakultas', 'jurusan'].forEach(type => {
+        stats[type].top = Object.entries(stats[type].data)
+            .sort(([,a], [,b]) => b - a)
+            .slice(0, 10)
+            .map(([label, count]) => ({ label, count }));
+    });
+
+    return stats;
+}
+
+function renderStatistics(stats) {
+    const container = document.getElementById('statsDashboard');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    const statTypes = [
+        { id: 'angkatan', title: 'Persebaran Angkatan TEC', icon: '📚' },
+        { id: 'industri', title: 'Persebaran Minat Karir Industri', icon: '💼' },
+        { id: 'fakultas', title: 'Persebaran Fakultas', icon: '🏛️' },
+        { id: 'jurusan', title: 'Persebaran Jurusan', icon: '🎓' }
+    ];
+
+    statTypes.forEach((st, index) => {
+        const data = stats[st.id] || { top: [] };
+
+        if (!data.top || data.top.length === 0) {
+            container.innerHTML += `
+                <div class="glass-panel rounded-2xl p-6">
+                    <h3 class="font-bold text-lg mb-4">${st.title}</h3>
+                    <p class="text-gray-400 text-sm">Tidak ada data</p>
+                </div>
+            `;
+            return;
+        }
+
+        const maxCount = Math.max(...data.top.map(item => item.count));
+
+        const rowsHTML = data.top.map(item => {
+            const width = maxCount > 0 ? (item.count / maxCount) * 100 : 0;
+
+            return `
+                <div class="flex items-center gap-3 py-2">
+
+                    <div class="w-40 text-sm truncate text-white/90">
+                        ${item.label}
+                    </div>
+
+                    <div class="flex-1 bg-white/10 rounded-full h-4 overflow-hidden">
+                        <div class="h-full rounded-full stat-bar"
+                            style="
+                                width: 0%;
+                                background: linear-gradient(90deg,
+                                    #22D3EE 0%,
+                                    #06B6D4 30%,
+                                    #0891B2 70%,
+                                    #0E7490 100%);
+                                box-shadow: 0 4px 12px rgba(0,200,180,0.3);
+                            "
+                            data-width="${width}%">
+                        </div>
+                    </div>
+
+                    <div class="w-10 text-right text-sm font-bold text-cyan-200">
+                        ${item.count}
+                    </div>
+
+                </div>
+            `;
+        }).join('');
+
+        const cardHTML = `
+            <div class="glass-panel stat-card rounded-2xl p-6 fade-in-up"
+                style="animation-delay: ${index * 0.1}s">
+
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="text-2xl">${st.icon}</span>
+                    <h3 class="font-bold text-lg">${st.title}</h3>
+                </div>
+
+                <div class="space-y-1 max-h-64 overflow-y-auto pr-1">
+                    ${rowsHTML}
+                </div>
+
+            </div>
+        `;
+
+        container.innerHTML += cardHTML;
+    });
+
+    // animasi
+    setTimeout(() => {
+        container.classList.remove('opacity-0', 'invisible');
+        container.classList.add('opacity-100', 'visible');
+
+        setTimeout(() => {
+            document.querySelectorAll('.stat-bar').forEach(bar => {
+                bar.style.width = bar.getAttribute('data-width');
+            });
+        }, 200);
+    }, 50);
+}
+
+    </script>
+</body>
+</html>

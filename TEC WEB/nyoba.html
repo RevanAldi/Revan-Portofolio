@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deskripsi Diri</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style4.css" />
+  </head>
+  <body>
+    <!-- NAVBAR -->
+    <header>
+      <div class="navbar">
+        <div class="logo">DESKRIPSI DIRI</div>
+        <nav>
+          <a href="#">Home</a>
+          <a href="aboutme.html">About</a>
+          <a href="skills.html">Skills</a>
+          <a href="project.html">Project</a>
+          <a href="contact.html">Contact</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Home -->
+    <section class="Home">
+      <div class="Home-content reveal">
+        <h1>Home</h1>
+        <p></p>
+      </div>
+    </section>
+    <br /><br /><br /><br /><br /><br /><br /><br /><br /><br /><br /><br />
+    <!-- Contact -->
+    
+
+    <footer>Deskripsi Diri - Revan Aldiansya Wicahyo</footer>
+
+    <!-- ========== SCROLL ANIMATION SCRIPT ========== -->
+    <script>
+      const reveals = document.querySelectorAll(".reveal");
+
+      window.addEventListener("scroll", () => {
+        reveals.forEach((el) => {
+          const top = el.getBoundingClientRect().top;
+          const height = window.innerHeight;
+
+          if (top < height - 100) {
+            el.classList.add("active");
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

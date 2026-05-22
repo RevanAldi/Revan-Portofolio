@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>TEC System</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+font-family:'Montserrat',sans-serif;
+background:linear-gradient(160deg,#0F2A5F,#153F92,#1E6FD9);
+min-height:100vh;
+color:white;
+}
+
+.glass{
+background:rgba(255,255,255,0.1);
+backdrop-filter:blur(20px);
+border:1px solid rgba(255,255,255,0.15);
+}
+
+.tab-btn{
+padding:10px 22px;
+border-radius:999px;
+background:rgba(255,255,255,0.2);
+transition:.25s;
+}
+
+.active{
+background:white;
+color:#153F92;
+font-weight:700;
+}
+
+.card{
+background:rgba(255,255,255,0.12);
+border-radius:16px;
+padding:14px;
+cursor:pointer;
+transition:.25s;
+}
+
+.card:hover{
+transform:translateY(-4px);
+background:rgba(255,255,255,0.2);
+}
+
+.card.active-card{
+outline:2px solid white;
+}
+
+.avatar{
+width:60px;
+height:60px;
+border-radius:10px;
+object-fit:cover;
+background:#ccc;
+}
+
+.big-avatar{
+width:160px;
+height:160px;
+border-radius:16px;
+object-fit:cover;
+background:#ccc;
+}
+
+.tag{
+background:rgba(255,255,255,0.2);
+padding:4px 10px;
+border-radius:999px;
+font-size:12px;
+}
+
+.contact-btn{
+padding:5px 10px;
+font-size:11px;
+font-weight:700;
+border-radius:6px;
+color:white;
+}
+
+.btn-in{background:#2563eb;}
+.btn-ig{background:#e1306c;}
+.btn-wa{background:#22c55e;}
+
+.chart-card{
+background:white;
+padding:20px;
+border-radius:16px;
+color:black;
+}
+</style>
+</head>
+
+<body class="p-6">
+
+<div class="max-w-7xl mx-auto">
+
+<div class="glass rounded-3xl p-8 text-center mb-8">
+<h1 class="text-4xl font-bold">TEC Data System</h1>
+<p class="opacity-80 mt-2">Dashboard & Direktori TEC</p>
+</div>
+
+<div class="glass rounded-xl p-5 mb-8 flex flex-col md:flex-row gap-3 items-center">
+<input id="loginEmail" placeholder="nama.tec@gmail.com" class="px-4 py-2 rounded-lg text-black w-full"/>
+
+<button onclick="login()" class="bg-black px-4 py-2 rounded-lg text-sm">Login</button>
+<button onclick="logout()" class="bg-gray-700 px-4 py-2 rounded-lg text-sm">Logout</button>
+
+<p id="userInfo" class="text-sm ml-auto"></p>
+</div>
+
+<input type="file" id="csvFileInput" class="mb-6 bg-white text-black px-3 py-2 rounded-lg"/>
+
+<div class="flex gap-3 mb-6 justify-center">
+<button onclick="switchTab('public')" id="tab-public" class="tab-btn active">Public</button>
+<button onclick="switchTab('massa')" id="tab-massa" class="tab-btn hidden">Massa</button>
+<button onclick="switchTab('personal')" id="tab-personal" class="tab-btn hidden">Personal</button>
+</div>
+
+<div id="filterSection" class="glass p-5 rounded-xl mb-8 flex gap-3">
+<select id="filterJurusan" class="px-3 py-2 rounded text-black text-sm">
+<option value="">Semua Jurusan</option>
+</select>
+
+<select id="filterFakultas" class="px-3 py-2 rounded text-black text-sm">
+<option value="">Semua Fakultas</option>
+</select>
+
+<input id="searchInput" placeholder="Cari..." class="px-4 py-2 rounded text-black flex-1 text-sm"/>
+</div>
+
+<div id="tableContainer" class="bg-white text-black rounded-xl overflow-x-auto shadow">
+<table class="min-w-full text-sm">
+<thead id="tableHead"></thead>
+<tbody id="tableBody"></tbody>
+</table>
+</div>
+
+<div id="cardLayout" class="grid grid-cols-1 md:grid-cols-3 gap-6 hidden">
+<div id="cardContainer" class="space-y-4"></div>
+<div id="detailContainer" class="md:col-span-2"></div>
+</div>
+
+<div class="flex justify-between items-center mt-5">
+<p id="resultCount" class="text-sm"></p>
+
+<div class="flex gap-3 items-center">
+<button onclick="prevPage()" class="px-4 py-1 bg-white text-black rounded">Prev</button>
+<p id="pageInfo"></p>
+<button onclick="nextPage()" class="px-4 py-1 bg-white text-black rounded">Next</button>
+</div>
+</div>
+
+<hr class="my-10 border-white/20">
+
+<h3 id="chart-title" class="text-lg font-bold text-center hidden mb-6">
+📊 Analisis Data
+</h3>
+
+<div id="chartContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6 hidden"></div>
+
+</div>
+
+<script>
+
+let dataMassa=[];
+let currentUser=null;
+let currentTab='public';
+let selectedUser=null;
+let chartInstances=[];
+
+let currentPage=1;
+const rowsPerPage=12;
+
+const config={
+public:["Nama Lengkap","Angkatan"],
+massa:["Nama Lengkap","Jurusan","Industri Karir","Hobi","Kontak"],
+personal:["Nama Lengkap","Email Address","Tanggal Lahir","Alamat Tempat Tinggal KTP"]
+};
+
+function login(){
+const email=document.getElementById("loginEmail").value.trim().toLowerCase();
+
+if(!email.endsWith(".tec@gmail.com")){
+alert("Gunakan email TEC");
+return;
+}
+
+const username=email.split("@")[0].replace(".tec","");
+
+const user=dataMassa.find(d=>{
+if(!d["Nama Lengkap"]) return false;
+return d["Nama Lengkap"].toLowerCase().replace(/\s/g,"")===username;
+});
+
+if(!user){
+alert("User tidak ditemukan!");
+return;
+}
+
+currentUser=user;
+
+document.getElementById("userInfo").innerText="Login sebagai: "+user["Nama Lengkap"];
+
+document.getElementById("tab-massa").classList.remove("hidden");
+document.getElementById("tab-personal").classList.remove("hidden");
+
+render();
+}
+
+function logout(){
+currentUser=null;
+selectedUser=null;
+
+document.getElementById("userInfo").innerText="";
+
+document.getElementById("tab-massa").classList.add("hidden");
+document.getElementById("tab-personal").classList.add("hidden");
+
+switchTab('public');
+}
+
+function switchTab(tab){
+if(tab!=='public' && !currentUser) return;
+
+currentTab=tab;
+currentPage=1;
+selectedUser=null;
+
+document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+document.getElementById("tab-"+tab).classList.add("active");
+
+const disableFilters = tab === "personal";
+document.getElementById("filterJurusan").disabled = disableFilters;
+document.getElementById("filterFakultas").disabled = disableFilters;
+document.getElementById("searchInput").disabled = disableFilters;
+
+render();
+}
+
+function formatWA(no){
+if(!no) return "#";
+let f=no.replace(/[-+ ]/g,'');
+if(f.startsWith('08')) f='62'+f.substring(1);
+return "https://wa.me/"+f;
+}
+
+function populateFilters(){
+const jurusanSet=new Set();
+const fakultasSet=new Set();
+
+dataMassa.forEach(d=>{
+if(d["Jurusan"]) jurusanSet.add(d["Jurusan"]);
+if(d["Fakultas"]) fakultasSet.add(d["Fakultas"]);
+});
+
+const jur=document.getElementById("filterJurusan");
+const fak=document.getElementById("filterFakultas");
+
+jurusanSet.forEach(j=>jur.innerHTML+=`<option>${j}</option>`);
+fakultasSet.forEach(f=>fak.innerHTML+=`<option>${f}</option>`);
+}
+
+function getFilteredData(){
+
+const keyword=document.getElementById("searchInput").value.toLowerCase().trim();
+let data=currentTab==='personal'?[currentUser]:dataMassa;
+
+let filtered=data.filter(row=>{
+if(!keyword) return true;
+
+return Object.values(row).some(v=>
+String(v).toLowerCase().includes(keyword)
+);
+});
+
+const jur=document.getElementById("filterJurusan").value;
+const fak=document.getElementById("filterFakultas").value;
+
+filtered=filtered.filter(r=>
+(!jur||r["Jurusan"]===jur)&&
+(!fak||r["Fakultas"]===fak)
+);
+
+filtered.sort((a,b)=>
+String(a["Nama Lengkap"]).localeCompare(String(b["Nama Lengkap"]))
+);
+
+return filtered;
+}
+
+function render(){
+
+if(dataMassa.length===0) return;
+
+if(currentTab==="public"){
+document.getElementById("tableContainer").classList.remove("hidden");
+document.getElementById("cardLayout").classList.add("hidden");
+renderTable();
+}else{
+document.getElementById("tableContainer").classList.add("hidden");
+document.getElementById("cardLayout").classList.remove("hidden");
+renderCards();
+renderDetail();
+}
+
+renderCharts();
+}
+
+function renderTable(){
+
+let data=getFilteredData();
+
+const totalPages=Math.ceil(data.length/rowsPerPage);
+if(currentPage>totalPages) currentPage=totalPages || 1;
+
+const start=(currentPage-1)*rowsPerPage;
+const paginated=data.slice(start,start+rowsPerPage);
+
+let head="<tr>";
+config.public.forEach(c=>{
+head+=`<th class="px-6 py-3 text-left">${c}</th>`;
+});
+head+="</tr>";
+
+document.getElementById("tableHead").innerHTML=head;
+
+let body="";
+paginated.forEach(row=>{
+body+="<tr>";
+config.public.forEach(col=>{
+body+=`<td class="px-6 py-3">${row[col]||"-"}</td>`;
+});
+body+="</tr>";
+});
+
+document.getElementById("tableBody").innerHTML=body;
+
+updateInfo(data.length,totalPages);
+}
+
+function renderCards(){
+
+let data=getFilteredData();
+
+const totalPages=Math.ceil(data.length/rowsPerPage);
+if(currentPage>totalPages) currentPage=totalPages || 1;
+
+const start=(currentPage-1)*rowsPerPage;
+const paginated=data.slice(start,start+rowsPerPage);
+
+let html="";
+
+paginated.forEach((d,i)=>{
+
+const isActive = selectedUser===d ? "active-card" : "";
+
+html+=`
+<div class="card ${isActive}" onclick="selectUser(${start+i})">
+
+<div class="flex gap-3 items-center">
+<img src="${d["Foto"]||''}" class="avatar"/>
+
+<div>
+<p class="font-bold">${d["Nama Lengkap"]||"-"}</p>
+<p class="text-xs opacity-70">${d["Jurusan"]||""}</p>
+</div>
+</div>
+
+</div>
+`;
+
+});
+
+document.getElementById("cardContainer").innerHTML=html;
+
+updateInfo(data.length,totalPages);
+}
+
+function selectUser(index){
+let data=getFilteredData();
+selectedUser=data[index];
+renderCards();
+renderDetail();
+}
+
+function renderDetail(){
+
+if(!selectedUser){
+document.getElementById("detailContainer").innerHTML=`
+<div class="glass p-6 text-center rounded-xl">
+Klik user untuk lihat detail
+</div>`;
+return;
+}
+
+let d=selectedUser;
+
+let others=dataMassa.filter(o=>
+o["Jurusan"]===d["Jurusan"] && o!==d
+).slice(0,5);
+
+/* MASSA */
+if(currentTab==="massa"){
+
+document.getElementById("detailContainer").innerHTML=`
+<div class="glass p-6 rounded-2xl">
+
+<div class="flex gap-6 items-center">
+<img src="${d["Foto"]||''}" class="big-avatar"/>
+
+<div>
+<h2 class="text-2xl font-bold">${d["Nama Lengkap"]||"-"}</h2>
+
+<p class="opacity-80">
+${d["Industri Karir"]||"-"} • TEC ${d["Angkatan"]||"-"}
+</p>
+
+<p class="text-sm opacity-70 mt-1">
+${d["Jurusan"]||"-"}
+</p>
+
+<div class="flex gap-2 mt-3">
+<span class="tag">${d["Skill 1"]||"-"}</span>
+<span class="tag">${d["Skill 2"]||"-"}</span>
+<span class="tag">${d["Skill 3"]||"-"}</span>
+</div>
+
+<div class="flex gap-2 mt-4">
+<a href="${d['LinkedIn (Link Profile)']||'#'}" class="contact-btn btn-in">IN</a>
+<a href="${d['Instagram (Link Profile)']||'#'}" class="contact-btn btn-ig">IG</a>
+<a href="${formatWA(d['Nomor Telepon'])}" class="contact-btn btn-wa">WA</a>
+</div>
+</div>
+</div>
+
+<div class="mt-6">
+<p class="font-semibold">Related Searches</p>
+<p class="text-sm opacity-70">
+${d["Jurusan"]||""}, ${d["Industri Karir"]||""}
+</p>
+</div>
+</div>
+
+<div class="glass p-4 mt-6 rounded-xl">
+<p class="font-semibold mb-3">Other People</p>
+
+${others.map(o=>`
+<div class="flex gap-3 mb-3 items-center">
+<img src="${o["Foto"]||''}" class="avatar"/>
+<div>
+<p class="text-sm font-bold">${o["Nama Lengkap"]}</p>
+<p class="text-xs opacity-70">${o["Jurusan"]}</p>
+</div>
+</div>
+`).join("")}
+
+</div>
+`;
+}
+
+/* PERSONAL FULL */
+else{
+
+document.getElementById("detailContainer").innerHTML=`
+<div class="glass p-6 rounded-2xl">
+
+<div class="flex gap-6 items-center mb-6">
+<img src="${d["Foto"]||''}" class="big-avatar"/>
+
+<div>
+<h2 class="text-2xl font-bold">${d["Nama Lengkap"]}</h2>
+<p class="opacity-70">${d["Jurusan"]||"-"}</p>
+
+<div class="flex gap-2 mt-3">
+<a href="${d['LinkedIn (Link Profile)']||'#'}" class="contact-btn btn-in">LinkedIn</a>
+<a href="${d['Instagram (Link Profile)']||'#'}" class="contact-btn btn-ig">Instagram</a>
+<a href="${formatWA(d['Nomor Telepon'])}" class="contact-btn btn-wa">WhatsApp</a>
+</div>
+</div>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+
+${Object.entries(d).map(([k,v])=>`
+<div class="bg-white/10 p-3 rounded-lg">
+<p class="text-xs opacity-60">${k}</p>
+<p class="font-semibold">${v||"-"}</p>
+</div>
+`).join("")}
+
+</div>
+
+</div>
+`;
+}
+
+}
+
+function renderCharts(){
+
+chartInstances.forEach(c=>c.destroy());
+chartInstances=[];
+
+document.getElementById("chartContainer").innerHTML="";
+
+if(currentTab==="personal"){
+document.getElementById("chartContainer").classList.add("hidden");
+return;
+}
+
+document.getElementById("chartContainer").classList.remove("hidden");
+document.getElementById("chart-title").classList.remove("hidden");
+
+let angkatan={};
+dataMassa.forEach(d=>{
+if(d["Angkatan"])
+angkatan[d["Angkatan"]]=(angkatan[d["Angkatan"]]||0)+1;
+});
+createChart("Sebaran Angkatan",angkatan,"bar");
+
+}
+
+function createChart(title,data,type="bar"){
+let div=document.createElement("div");
+div.className="chart-card";
+
+let h=document.createElement("h3");
+h.innerText=title;
+
+let canvas=document.createElement("canvas");
+
+div.appendChild(h);
+div.appendChild(canvas);
+
+document.getElementById("chartContainer").appendChild(div);
+
+let chart=new Chart(canvas,{
+type:type,
+data:{
+labels:Object.keys(data),
+datasets:[{data:Object.values(data)}]
+}
+});
+
+chartInstances.push(chart);
+}
+
+function updateInfo(total,totalPages){
+document.getElementById("resultCount").innerText=`${total} data`;
+document.getElementById("pageInfo").innerText=`Page ${currentPage}/${totalPages}`;
+}
+
+function nextPage(){currentPage++;render();}
+function prevPage(){if(currentPage>1){currentPage--;render();}}
+
+document.getElementById("csvFileInput").addEventListener("change",function(e){
+const file=e.target.files[0];
+if(!file) return;
+
+Papa.parse(file,{
+header:true,
+skipEmptyLines:true,
+complete:(res)=>{
+dataMassa=res.data;
+populateFilters();
+render();
+}
+});
+});
+
+document.getElementById("searchInput").addEventListener("keyup",render);
+document.getElementById("filterJurusan").addEventListener("change",render);
+document.getElementById("filterFakultas").addEventListener("change",render);
+
+</script>
+
+</body>
+</html>
